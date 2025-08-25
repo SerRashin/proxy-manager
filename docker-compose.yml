@@ -1,0 +1,35 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: proxymgr
+      POSTGRES_PASSWORD: proxymgr
+      POSTGRES_DB: proxymgr
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proxymgr -d proxymgr"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://proxymgr:proxymgr@db:5432/proxymgr
+      API_BIND: 0.0.0.0:8080
+      HEALTHCHECK_INTERVAL_SECS: 30
+      HEALTHCHECK_BATCH: 50
+      HEALTHCHECK_TIMEOUT_SECS: 5
+      HEALTHCHECK_FAIL_THRESHOLD: 3
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
